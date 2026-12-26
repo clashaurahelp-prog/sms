@@ -1,36 +1,51 @@
 name: Build SMS Gateway APK
-'on':
+
+on:
   workflow_dispatch:
   push:
     paths:
       - 'SMS-Gateway-Free-main.zip'
-      - '.github/workflows/build-sms.yml' 
+      - '.github/workflows/build-sms.yml'
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout Repository
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v5
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - name: Extract uploaded Android project
+
+      - name: Extract Android Project
         run: |
           unzip -q SMS-Gateway-Free-main.zip -d source
           test -f source/SMS-Gateway-Free-main/gradle/wrapper/gradle-wrapper.jar
-      - name: Install Android SDK 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-      - name: Build debug APK
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Build Debug APK
         working-directory: source/SMS-Gateway-Free-main
         run: |
           sed -i 's/\r$//' gradlew
-          bash gradlew :app:assembleDebug --no-daemon --stacktrace
-      - uses: actions/upload-artifact@v6
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v6
         with:
           name: SMS-Gateway-debug
           path: source/SMS-Gateway-Free-main/app/build/outputs/apk/debug/*.apk
