@@ -1,0 +1,37 @@
+name: Build SMS Gateway APK
+'on':
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SMS-Gateway-Free-main.zip'
+      - '.github/workflows/build-sms.yml' 
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Extract uploaded Android project
+        run: |
+          unzip -q SMS-Gateway-Free-main.zip -d source
+          test -f source/SMS-Gateway-Free-main/gradle/wrapper/gradle-wrapper.jar
+      - name: Install Android SDK 35
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build debug APK
+        working-directory: source/SMS-Gateway-Free-main
+        run: |
+          sed -i 's/\r$//' gradlew
+          bash gradlew :app:assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v6
+        with:
+          name: SMS-Gateway-debug
+          path: source/SMS-Gateway-Free-main/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
